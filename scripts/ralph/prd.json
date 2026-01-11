@@ -1,0 +1,626 @@
+{
+  "project": "Pepbar",
+  "branchName": "ralph/pepbar-2.0-foundation",
+  "description": "Pepbar 2.0 - Peptide-Optimized Wellness Platform Foundation",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Set up Supabase project and install client",
+      "description": "As a developer, I need to initialize Supabase client so the app can connect to the database.",
+      "acceptanceCriteria": [
+        "Install @supabase/supabase-js package",
+        "Create src/lib/supabase.js with initialized Supabase client",
+        "Environment variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are referenced in the client setup",
+        "Create .env.example file documenting required environment variables",
+        "npm run build passes (or npm run typecheck if TypeScript)"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "This sets up the client-side only. Database tables created via Supabase dashboard."
+    },
+    {
+      "id": "US-002",
+      "title": "Create AuthContext for authentication state",
+      "description": "As a developer, I need React context to manage authentication state across the app.",
+      "acceptanceCriteria": [
+        "Create src/contexts/AuthContext.jsx with AuthProvider component",
+        "AuthContext provides: user, loading, signUp, signIn, signOut functions",
+        "signUp function uses supabase.auth.signUp with email/password",
+        "signIn function uses supabase.auth.signInWithPassword",
+        "signOut function uses supabase.auth.signOut",
+        "useAuth hook exported for consuming context",
+        "AuthProvider listens to auth state changes via onAuthStateChange",
+        "npm run build passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Build login/signup UI screens",
+      "description": "As a user, I want to sign up and log in so I can access my data.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/AuthScreen.jsx with login/signup form",
+        "Form has email input, password input, submit button",
+        "Toggle between 'Sign In' and 'Sign Up' modes",
+        "Form calls signIn or signUp from AuthContext on submit",
+        "Loading state shown while authenticating",
+        "Error messages displayed for invalid credentials or signup failures",
+        "Wrap main App with AuthProvider",
+        "If user not authenticated, show AuthScreen instead of main app",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: see login form, toggle to signup"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Create users profile hook",
+      "description": "As a developer, I need a hook to manage user profile data in Supabase.",
+      "acceptanceCriteria": [
+        "Create src/hooks/useProfile.js",
+        "Hook provides: profile, loading, error, updateProfile",
+        "fetchProfile queries 'users' table by user_id",
+        "updateProfile upserts to 'users' table",
+        "Profile includes: display_name, age, weight_lbs, experience_level",
+        "Hook auto-fetches profile when user is authenticated",
+        "npm run build passes"
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": "Assumes 'users' table exists in Supabase (created via dashboard)."
+    },
+    {
+      "id": "US-005",
+      "title": "Create usePeptides hook for peptide CRUD",
+      "description": "As a developer, I need a hook to manage peptide data in Supabase.",
+      "acceptanceCriteria": [
+        "Create src/hooks/usePeptides.js",
+        "Hook provides: peptides, loading, error, addPeptide, updatePeptide, deletePeptide, fetchPeptides",
+        "fetchPeptides queries 'peptides' table filtered by user_id",
+        "addPeptide inserts to 'peptides' table with user_id",
+        "updatePeptide updates peptide by id",
+        "deletePeptide deletes peptide by id",
+        "Peptide fields: name, amount_mg, water_ml, reconstituted_date, expiration_date, remaining_doses, status",
+        "npm run build passes"
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": "Assumes 'peptides' table exists in Supabase."
+    },
+    {
+      "id": "US-006",
+      "title": "Create useDoses hook for dose logging",
+      "description": "As a developer, I need a hook to manage dose logging in Supabase.",
+      "acceptanceCriteria": [
+        "Create src/hooks/useDoses.js",
+        "Hook provides: doses, loading, error, logDose, updateDose, fetchDoses",
+        "fetchDoses queries 'doses' table filtered by user_id",
+        "logDose inserts to 'doses' table with peptide_id, user_id, amount_mcg, completed_at",
+        "updateDose updates dose by id",
+        "Dose fields: peptide_id, scheduled_at, completed_at, amount_mcg, notes",
+        "npm run build passes"
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": "Assumes 'doses' table exists in Supabase."
+    },
+    {
+      "id": "US-007",
+      "title": "Migrate LogScreen to use Supabase data",
+      "description": "As a user, I want my peptide log saved to the cloud so it persists across sessions.",
+      "acceptanceCriteria": [
+        "Update LogScreen.jsx (or renderLog in Pepbar.jsx) to use usePeptides hook",
+        "Replace any localStorage or static data with Supabase data",
+        "Loading state shown while fetching peptides",
+        "Error state shown if fetch fails",
+        "Add peptide form saves to Supabase via addPeptide",
+        "'Log dose now' button creates dose record via useDoses hook",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: add peptide, refresh page, data persists"
+      ],
+      "priority": 7,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Create peptide_encyclopedia table and seed data",
+      "description": "As a developer, I need the encyclopedia reference data in the database.",
+      "acceptanceCriteria": [
+        "Create SQL migration file: src/db/migrations/001_create_peptide_encyclopedia.sql",
+        "Table schema: id (uuid), name (unique), category, description, mechanism, mechanism_eli5, typical_dose_min_mcg, typical_dose_max_mcg, frequency, half_life_hours, administration_route, common_stacks (text[]), contraindications (text[]), research_links (jsonb), created_at, updated_at",
+        "Create SQL seed file: src/db/seeds/peptide_encyclopedia_seed.sql",
+        "Seed includes 15 peptides: BPC-157, TB-500, Ipamorelin, CJC-1295, Semaglutide, AOD-9604, GHK-Cu, Epithalon, DSIP, Semax, Selank, PT-141, Melanotan II, GHRP-6, GHRP-2",
+        "Each seeded peptide has complete data for all fields",
+        "npm run build passes"
+      ],
+      "priority": 8,
+      "passes": true,
+      "notes": "SQL files for reference - actual execution via Supabase dashboard or CLI."
+    },
+    {
+      "id": "US-009",
+      "title": "Build Encyclopedia list view screen",
+      "description": "As a user, I want to browse all peptides in a searchable list.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/EncyclopediaScreen.jsx",
+        "Fetch peptides from peptide_encyclopedia table using Supabase client",
+        "Display peptides as cards in a scrollable list",
+        "Each card shows: name, category badge, one-line description",
+        "Cards sorted alphabetically by name",
+        "Loading skeleton shown while fetching",
+        "Empty state if no peptides found",
+        "Add 'Encyclopedia' navigation item to home screen with book icon (BookOpen from Lucide)",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: navigate to Encyclopedia, see list"
+      ],
+      "priority": 9,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Add search and filter to Encyclopedia",
+      "description": "As a user, I want to search and filter peptides to find what I need.",
+      "acceptanceCriteria": [
+        "Add search input at top of Encyclopedia screen",
+        "Search filters peptides by name (case-insensitive, partial match)",
+        "Add category filter dropdown: All, Healing, GH Secretagogue, Fat Loss, Anti-Aging, Sleep, Cognitive, Sexual Health, Tanning",
+        "Filters combine (search AND category)",
+        "Filter state updates with 300ms debounce on search input",
+        "Show 'No peptides found' when filters return empty",
+        "Clear filters button resets to default",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: search 'BPC', filter by 'Healing'"
+      ],
+      "priority": 10,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Build Encyclopedia detail view",
+      "description": "As a user, I want to view detailed information about a peptide.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/PeptideDetailScreen.jsx",
+        "Accept peptide ID via URL parameter or passed prop",
+        "Fetch single peptide from peptide_encyclopedia table",
+        "Display sections: Overview, Mechanism (with ELI5 toggle), Dosing, Half-Life, Administration, Common Stacks, Contraindications, Research Links",
+        "Mechanism section has toggle button to switch technical/ELI5",
+        "Common Stacks shows clickable links to other peptides",
+        "Research Links open external links in new tab",
+        "Back button returns to Encyclopedia list",
+        "404 state if peptide not found",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: click peptide card, see detail page"
+      ],
+      "priority": 11,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Add 'Use This Peptide' action from Encyclopedia",
+      "description": "As a user, I want to add a peptide to my log from the Encyclopedia.",
+      "acceptanceCriteria": [
+        "Add 'Add to My Log' button on PeptideDetailScreen",
+        "Button opens modal with fields: amount_mg, water_ml, reconstituted_date (default today)",
+        "On submit, create entry in peptides table via usePeptides hook",
+        "Show success toast: 'Added [name] to your log'",
+        "Navigate to Log screen after successful add",
+        "If user not logged in, show prompt to sign in first",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: view detail, click add, fill form, see in Log"
+      ],
+      "priority": 12,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Create peptide_interactions table and seed",
+      "description": "As a developer, I need interaction data in the database.",
+      "acceptanceCriteria": [
+        "Create SQL migration: src/db/migrations/002_create_peptide_interactions.sql",
+        "Table schema: id (uuid), peptide_a (text), peptide_b (text), severity (safe|caution|avoid), description, mechanism, source, created_at",
+        "Unique constraint on (peptide_a, peptide_b) alphabetically ordered",
+        "Create seed file with known interactions: Ipamorelin+CJC-1295 (safe), GHRP-6+GHRP-2 (caution), Semaglutide+Insulin (caution), BPC-157+TB-500 (safe)",
+        "npm run build passes"
+      ],
+      "priority": 13,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Build Interaction Checker UI",
+      "description": "As a user, I want to check if my peptide stack has interactions.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/InteractionCheckerScreen.jsx",
+        "Add 'Interaction Checker' to home nav with AlertTriangle icon",
+        "Multi-select input to choose peptides from encyclopedia",
+        "'Check Interactions' button triggers analysis",
+        "Analysis checks all pairs against peptide_interactions table",
+        "Results grouped by severity: Avoid (red), Caution (yellow), Safe (green)",
+        "Each result shows: peptide pair, severity badge, description",
+        "If no interactions found, show 'No known interactions' message",
+        "Disclaimer at bottom: 'This is not medical advice.'",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: select peptides, check, see results"
+      ],
+      "priority": 14,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Create progress_photos table schema",
+      "description": "As a developer, I need storage schema for progress photos.",
+      "acceptanceCriteria": [
+        "Create SQL migration: src/db/migrations/003_create_progress_photos.sql",
+        "Table schema: id (uuid), user_id (FK), protocol_id (FK nullable), image_path, pose (front|side|back), notes, taken_at, created_at",
+        "RLS policy: users can only access their own photos",
+        "Document Supabase Storage bucket 'progress-photos' requirements in migration comments",
+        "npm run build passes"
+      ],
+      "priority": 15,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Build progress photo capture screen",
+      "description": "As a user, I want to take progress photos to track changes.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/ProgressPhotosScreen.jsx",
+        "Add 'Progress Photos' to home nav with Camera icon",
+        "'Take Photo' button opens file picker (camera on mobile)",
+        "After capture, show preview with: pose selector (front/side/back), notes input",
+        "Date set automatically to now",
+        "'Save' uploads to Supabase Storage and creates progress_photos record",
+        "Show upload progress indicator",
+        "Success toast on completion",
+        "Gallery below shows saved photos",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: navigate to Photos, see UI"
+      ],
+      "priority": 16,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Build photo comparison view",
+      "description": "As a user, I want to compare before/after photos side-by-side.",
+      "acceptanceCriteria": [
+        "Photo gallery shows thumbnails grouped by month",
+        "Tapping thumbnail opens full-size view",
+        "'Compare' mode toggle allows selecting exactly 2 photos",
+        "Comparison view shows photos side-by-side with dates",
+        "Filter gallery by: pose, date range",
+        "Delete photo option with confirmation dialog",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: see gallery, enter compare mode"
+      ],
+      "priority": 17,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Create biomarkers table schema",
+      "description": "As a developer, I need storage for blood work results.",
+      "acceptanceCriteria": [
+        "Create SQL migration: src/db/migrations/004_create_biomarkers.sql",
+        "biomarkers table: id, user_id, marker_name, value, unit, reference_min, reference_max, lab_name, recorded_at, notes, created_at",
+        "biomarker_definitions table: name (PK), category, unit, reference_min, reference_max, description, related_peptides (text[])",
+        "Seed biomarker_definitions with: IGF-1, Fasting Glucose, Total Cholesterol, CRP, Testosterone, TSH, Vitamin D, HbA1c, Liver enzymes (ALT, AST), Creatinine",
+        "RLS on biomarkers table",
+        "npm run build passes"
+      ],
+      "priority": 18,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Build blood work entry UI",
+      "description": "As a user, I want to log my blood work results.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/BloodWorkScreen.jsx",
+        "Add 'Blood Work' to home nav with Droplet icon",
+        "'Add Results' opens entry form with date picker, lab name input",
+        "Marker entry: searchable dropdown from biomarker_definitions, value input, unit auto-filled",
+        "'Add Another Marker' button for multiple markers per session",
+        "On save, create biomarkers records",
+        "Validation: value must be positive number",
+        "Success toast on save",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: add blood work entry"
+      ],
+      "priority": 19,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Build biomarker trend charts",
+      "description": "As a user, I want to see charts of my biomarkers over time.",
+      "acceptanceCriteria": [
+        "Blood Work screen shows list of tracked markers",
+        "Tapping marker opens trend view with line chart",
+        "Chart: X-axis = date, Y-axis = value",
+        "Reference range shown as shaded band",
+        "Values outside range highlighted in red",
+        "Use recharts library for charts",
+        "'No data' state if fewer than 2 data points",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: view biomarker trend chart"
+      ],
+      "priority": 20,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Create adherence calculation utilities",
+      "description": "As a developer, I need functions to calculate adherence metrics.",
+      "acceptanceCriteria": [
+        "Create src/utils/adherenceCalculations.js",
+        "Function calculateAdherenceRate(doses, startDate, endDate): returns percentage of completed vs scheduled",
+        "Function calculateCurrentStreak(doses): returns consecutive days with all doses completed",
+        "Function calculateLongestStreak(doses): returns longest streak in history",
+        "Function getMissedDoses(doses, startDate, endDate): returns missed dose records",
+        "Handle edge cases: no doses, future dates, partial days",
+        "npm run build passes"
+      ],
+      "priority": 21,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Build Analytics Dashboard UI",
+      "description": "As a user, I want to see my adherence stats and trends.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/AnalyticsDashboardScreen.jsx",
+        "Add 'Analytics' to home nav with BarChart3 icon",
+        "Top section: metric cards for Current Streak, Adherence Rate (this week), Longest Streak, Total Doses",
+        "Middle section: calendar heat map (last 90 days) - each day colored by adherence",
+        "Bottom section: line chart of weekly adherence (last 12 weeks)",
+        "Loading state while fetching",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: navigate to Analytics, see dashboard"
+      ],
+      "priority": 22,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Display streak on home screen",
+      "description": "As a user, I want to see my current streak prominently.",
+      "acceptanceCriteria": [
+        "Add streak card to HomeScreen above navigation grid",
+        "Show current streak with flame icon and day count",
+        "If streak is 0, show 'Start your streak today!'",
+        "If streak > 7, show enhanced styling (gold border)",
+        "Tapping streak card navigates to Analytics",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: see streak on home"
+      ],
+      "priority": 23,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Create achievement system tables",
+      "description": "As a developer, I need tables for the achievement system.",
+      "acceptanceCriteria": [
+        "Create SQL migration: src/db/migrations/005_create_achievements.sql",
+        "achievement_definitions table: id (text PK), name, description, icon, criteria_type, criteria_value, category",
+        "user_achievements table: id, user_id, achievement_id, unlocked_at, progress_value",
+        "Seed achievement_definitions: first_dose, week_warrior (7-day), month_master (30-day), century_club (100-day), documenter (10 photos), lab_rat (5 blood panels)",
+        "RLS on user_achievements",
+        "npm run build passes"
+      ],
+      "priority": 24,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Implement achievement unlock logic",
+      "description": "As a developer, I need functions to check and unlock achievements.",
+      "acceptanceCriteria": [
+        "Create src/utils/achievementChecker.js",
+        "Function checkAchievements(userId): queries user stats, compares against definitions, unlocks earned",
+        "Function unlockAchievement(userId, achievementId): creates user_achievements record",
+        "Function getUnlockedAchievements(userId): returns user's achievements",
+        "Function getAchievementProgress(userId, achievementId): returns progress toward locked achievement",
+        "Prevent duplicate unlocks",
+        "npm run build passes"
+      ],
+      "priority": 25,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Build Achievements UI screen",
+      "description": "As a user, I want to see my achievements.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/AchievementsScreen.jsx",
+        "Add 'Achievements' to home nav with Trophy icon",
+        "Display grid of all achievements",
+        "Unlocked: full color, icon, name, unlock date",
+        "Locked: grayed out, progress bar showing X/Y",
+        "Filter by category: Streaks, Tracking, Milestones",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: navigate to Achievements"
+      ],
+      "priority": 26,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Add achievement unlock celebration",
+      "description": "As a user, I want to see a celebration when I unlock an achievement.",
+      "acceptanceCriteria": [
+        "When achievement unlocks, show celebration modal",
+        "Modal shows: confetti/sparkle effect, achievement icon and name, 'Awesome!' dismiss button",
+        "Toast notification also shown",
+        "Call checkAchievements after: dose logged, photo uploaded, blood work saved",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: log first dose, see celebration"
+      ],
+      "priority": 27,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "Create protocol_templates table and seed",
+      "description": "As a developer, I need tables for protocol templates.",
+      "acceptanceCriteria": [
+        "Create SQL migration: src/db/migrations/006_create_templates.sql",
+        "protocol_templates table: id, name, description, category, peptides_json, schedule_json, duration_weeks, difficulty, goals (text[]), is_public, author_id, usage_count, rating_avg, created_at",
+        "template_ratings table: id, template_id, user_id, rating (1-5), review_text, created_at",
+        "Seed 5 official templates: Beginner Fat Loss, Injury Recovery, GH Optimization, Anti-Aging Starter, Sleep Reset",
+        "npm run build passes"
+      ],
+      "priority": 28,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-029",
+      "title": "Build template browser UI",
+      "description": "As a user, I want to browse protocol templates.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/TemplatesScreen.jsx",
+        "Add 'Templates' to home nav with ClipboardList icon",
+        "Display templates as cards: name, description, duration, rating, usage count",
+        "Filter by category: All, Fat Loss, Healing, GH, Anti-Aging, Sleep",
+        "Filter by difficulty: Beginner, Intermediate, Advanced",
+        "Sort by: Popular, Rating, Newest",
+        "Search by name",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: browse templates"
+      ],
+      "priority": 29,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-030",
+      "title": "Build template detail and import flow",
+      "description": "As a user, I want to view and use a template.",
+      "acceptanceCriteria": [
+        "Template detail shows: full description, peptides with doses, schedule, duration, goals, author",
+        "'Use This Template' button opens confirmation modal with start date picker",
+        "On confirm: create protocols record, create peptides records, create scheduled doses",
+        "Navigate to Planner after import",
+        "Increment usage_count on template",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: view template, use it"
+      ],
+      "priority": 30,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-031",
+      "title": "Create Settings screen with user preferences",
+      "description": "As a user, I want to manage my account settings.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/SettingsScreen.jsx",
+        "Add 'Settings' to home nav with Settings icon",
+        "Profile section: display name, age, weight, experience level (editable)",
+        "Account section: email (read-only), sign out button",
+        "Notifications section: placeholder for webhook config",
+        "About section: version, disclaimer, privacy policy link",
+        "'Replay Onboarding' button",
+        "Save button persists profile changes",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: navigate to Settings"
+      ],
+      "priority": 31,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-032",
+      "title": "Add global error boundary",
+      "description": "As a developer, I need consistent error handling.",
+      "acceptanceCriteria": [
+        "Create src/components/ErrorBoundary.jsx wrapping app",
+        "Catch React errors and display friendly fallback",
+        "Network errors show toast with retry option (use react-hot-toast)",
+        "Install react-hot-toast if not present",
+        "Add Toaster component to App",
+        "npm run build passes"
+      ],
+      "priority": 32,
+      "passes": true,
+      "notes": "Used existing toast system from AchievementContext instead of react-hot-toast"
+    },
+    {
+      "id": "US-033",
+      "title": "Add loading skeletons component",
+      "description": "As a user, I want visual feedback while data loads.",
+      "acceptanceCriteria": [
+        "Create src/components/ui/Skeleton.jsx component",
+        "Skeleton supports: rectangle, circle, text line variants",
+        "Skeleton has pulse animation",
+        "Export CardSkeleton, ListSkeleton preset components",
+        "npm run build passes"
+      ],
+      "priority": 33,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-034",
+      "title": "Build onboarding flow for new users",
+      "description": "As a new user, I want a guided introduction.",
+      "acceptanceCriteria": [
+        "Create src/components/screens/OnboardingScreen.jsx",
+        "Show for first-time users (check has_seen_onboarding in profile)",
+        "4 slides: Welcome, Peptide Log/Calculator, Encyclopedia/Safety, Get Started",
+        "Skip button on all slides",
+        "Progress dots showing current slide",
+        "Final slide has 'Complete Survey' CTA linking to goal survey",
+        "After completion, set has_seen_onboarding = true",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: new user sees onboarding"
+      ],
+      "priority": 34,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-035",
+      "title": "Add responsive navigation layout",
+      "description": "As a user, I want the app to work on all screen sizes.",
+      "acceptanceCriteria": [
+        "Bottom tab navigation on mobile (< 768px)",
+        "Sidebar navigation on desktop (>= 768px)",
+        "Max 5 primary nav items: Home, Log, Encyclopedia, Analytics, Settings",
+        "Secondary features accessible from Home cards",
+        "Touch targets minimum 44px on mobile",
+        "npm run build passes",
+        "Verify in browser using dev-browser skill: resize window, see nav adapt"
+      ],
+      "priority": 35,
+      "passes": true,
+      "notes": "Created ResponsiveNav component with MobileNav (bottom tabs) and DesktopSidebar. Primary screens use responsive nav, secondary screens keep standalone layout. Updated Pepbar.jsx to conditionally render layouts. Added iOS safe area CSS utilities."
+    }
+  ]
+}
